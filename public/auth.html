@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Global URL Shortener</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Global<span>Short</span></h1>
+            <p>Authentication</p>
+        </header>
+
+        <main>
+            <div class="card">
+                <div class="tabs">
+                    <button id="showLogin" class="tab active">Login</button>
+                    <button id="showRegister" class="tab">Register</button>
+                </div>
+
+                <div id="loginForm">
+                    <input type="text" id="loginUser" placeholder="Username" />
+                    <input type="password" id="loginPass" placeholder="Password" />
+                    <button id="loginBtn">Login</button>
+                </div>
+
+                <div id="registerForm" class="hidden">
+                    <input type="text" id="regUser" placeholder="Choose Username" />
+                    <input type="password" id="regPass" placeholder="Choose Password" />
+                    <button id="registerBtn" class="secondary">Register</button>
+                </div>
+            </div>
+
+            <p class="message" id="authMessage"></p>
+        </main>
+    </div>
+
+    <script>
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+        const showLogin = document.getElementById('showLogin');
+        const showRegister = document.getElementById('showRegister');
+        const msg = document.getElementById('authMessage');
+
+        showLogin.addEventListener('click', () => {
+            loginForm.classList.remove('hidden');
+            registerForm.classList.add('hidden');
+            showLogin.classList.add('active');
+            showRegister.classList.remove('active');
+        });
+
+        showRegister.addEventListener('click', () => {
+            registerForm.classList.remove('hidden');
+            loginForm.classList.add('hidden');
+            showRegister.classList.add('active');
+            showLogin.classList.remove('active');
+        });
+
+        document.getElementById('registerBtn').addEventListener('click', async () => {
+            const username = document.getElementById('regUser').value;
+            const password = document.getElementById('regPass').value;
+            const res = await fetch('/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            msg.textContent = data.message || data.error;
+        });
+
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const username = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPass').value;
+            const res = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                window.location.href = '/';
+            } else {
+                msg.textContent = data.error;
+            }
+        });
+    </script>
+    <style>
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .tab {
+            background: transparent;
+            border: 1px solid #334155;
+            opacity: 0.6;
+        }
+
+        .tab.active {
+            background: var(--primary);
+            opacity: 1;
+            border-color: var(--primary);
+        }
+    </style>
+</body>
+
+</html>

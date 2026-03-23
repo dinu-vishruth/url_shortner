@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global URL Shortener</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>Global<span>Short</span></h1>
+            <p>Shorten your links, expand your reach.</p>
+            <nav style="margin-bottom: 2rem;">
+                <a href="auth.html"
+                    style="color: var(--primary); text-decoration: none; font-weight: 600; margin-right: 15px;">Login /
+                    Register</a>
+                <a href="dashboard.html" style="color: var(--text); text-decoration: none; font-weight: 600;">My
+                    Dashboard</a>
+            </nav>
+        </header>
+
+        <main>
+            <div class="card input-card">
+                <input type="text" id="urlInput" placeholder="Paste your long URL here..." />
+                <button id="shortenBtn">Shorten URL</button>
+            </div>
+
+            <div id="result" class="card result-card hidden">
+                <p>Your short link:</p>
+                <div class="link-group">
+                    <a href="#" id="shortLink" target="_blank">...</a>
+                    <button id="copyBtn">Copy</button>
+                </div>
+            </div>
+
+            <div class="card stats-card">
+                <h2>Check Statistics</h2>
+                <div class="input-group">
+                    <input type="text" id="codeInput" placeholder="Enter short code (e.g. ab12cd)" />
+                    <button id="checkStatsBtn" class="secondary">Check Stats</button>
+                </div>
+                <div id="statsResult" class="hidden">
+                    <p>Total Clicks: <span id="clickCount">0</span></p>
+                    <p>Created At: <span id="createdAt">-</span></p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2024 Global Scale URL Shortener</p>
+        </footer>
+    </div>
+    <script src="script.js"></script>
+</body>
+
+</html>

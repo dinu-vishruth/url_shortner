@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+SQLAlchemy
+psycopg[binary]
+python-jose[cryptography]
+passlib[bcrypt]
+redis
+celery
+pydantic
+pydantic-settings
+python-multipart
+ua-parser

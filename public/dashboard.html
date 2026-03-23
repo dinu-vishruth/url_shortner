@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Global URL Shortener</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div class="container" style="max-width: 900px;">
+        <header>
+            <h1>Global<span>Short</span> Dashboard</h1>
+            <p>Manage your links and view performance.</p>
+            <button id="logoutBtn" class="secondary" style="width: auto;">Logout</button>
+        </header>
+
+        <main>
+            <div class="card">
+                <h2>My Links</h2>
+                <div class="table-container">
+                    <table id="linksTable">
+                        <thead>
+                            <tr>
+                                <th>Original URL</th>
+                                <th>Short Code</th>
+                                <th>Clicks</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Links will load here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="analyticsModal" class="card hidden">
+                <h2 id="analyticsTitle">Analytics for ...</h2>
+                <div class="charts-grid">
+                    <div class="chart-container">
+                        <canvas id="browserChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="osChart"></canvas>
+                    </div>
+                </div>
+                <button id="closeModal">Close</button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Check auth
+        async function checkAuth() {
+            // We can't easily check cookie existence in JS if httpOnly, so we try a request
+            const res = await fetch('/api/user/links');
+            if (res.status === 401 || res.status === 403) {
+                window.location.href = '/auth.html';
+            } else {
+                const links = await res.json();
+                renderLinks(links);
+            }
+        }
+        checkAuth();
+
+        // Render Links
+        function renderLinks(links) {
+            const tbody = document.querySelector('#linksTable tbody');
+            tbody.innerHTML = '';
+            links.forEach(link => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="truncate" title="${link.original_url}">${link.original_url}</td>
+                    <td><a href="/${link.short_code}" target="_blank">${link.short_code}</a></td>
+                    <td>${link.clicks}</td>
+                    <td>
+                        <button class="small-btn view-stats" data-code="${link.short_code}">Stats</button>
+                        <button class="small-btn delete-link" data-id="${link.id}">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Add event listeners
+            document.querySelectorAll('.delete-link').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    if (!confirm('Delete this link?')) return;
+                    const id = e.target.dataset.id;
+                    const res = await fetch(`/api/links/${id}`, { method: 'DELETE' });
+                    if (res.ok) checkAuth(); // Reload
+                });
+            });
+
+            document.querySelectorAll('.view-stats').forEach(btn => {
+                btn.addEventListener('click', async (e) => {
+                    const code = e.target.dataset.code;
+                    loadAnalytics(code);
+                });
+            });
+        }
+
+        // Charts
+        let browserChartInst = null;
+        let osChartInst = null;
+
+        async function loadAnalytics(code) {
+            document.getElementById('analyticsModal').classList.remove('hidden');
+            document.getElementById('analyticsTitle').textContent = `Analytics for ${code}`;
+
+            const res = await fetch(`/api/links/${code}/analytics`);
+            const data = await res.json();
+
+            // Aggregation
+            const browsers = {};
+            const os = {};
+            data.forEach(d => {
+                browsers[d.browser] = (browsers[d.browser] || 0) + 1;
+                os[d.os] = (os[d.os] || 0) + 1;
+            });
+
+            renderChart('browserChart', browsers, 'Browsers');
+            renderChart('osChart', os, 'OS');
+        }
+
+        function renderChart(canvasId, data, label) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            const labels = Object.keys(data);
+            const values = Object.values(data);
+
+            // Destroy old instance if exists
+            // Simple approach for this demo
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: label,
+                        data: values,
+                        backgroundColor: ['#6366f1', '#ec4899', '#8b5cf6', '#14b8a6']
+                    }]
+                }
+            });
+        }
+
+        document.getElementById('closeModal').addEventListener('click', () => {
+            document.getElementById('analyticsModal').classList.add('hidden');
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/logout', { method: 'POST' });
+            window.location.href = '/auth.html';
+        });
+    </script>
+    <style>
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            color: #cbd5e1;
+        }
+
+        th,
+        td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+
+        th {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .truncate {
+            max-width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .small-btn {
+            padding: 5px 10px;
+            font-size: 0.8rem;
+            width: auto;
+            margin-right: 5px;
+        }
+
+        .delete-link {
+            background: #ef4444;
+        }
+
+        .delete-link:hover {
+            background: #dc2626;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            height: 300px;
+        }
+    </style>
+</body>
+
+</html>
