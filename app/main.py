@@ -9,8 +9,12 @@ from .routers import auth, urls, stats
 
 # Create all tables in DB (for simple dev flow, matching previous behavior).
 # In production, use Alembic for migrations.
-models.Base.metadata.create_all(bind=engine)
-
+# We skip this on Vercel because synchronous DB connections on boot can exceed the 10s timeout.
+if os.getenv("VERCEL") != "1":
+    try:
+        models.Base.metadata.create_all(bind=engine)
+    except Exception as e:
+        print(f"Warning: Database connection failed on startup: {e}")
 app = FastAPI(title="URL Shortener API")
 
 app.add_middleware(

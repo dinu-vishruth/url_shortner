@@ -15,7 +15,7 @@ router = APIRouter(tags=["urls"])
 PORT = os.getenv("PORT", "3000")
 
 @router.post("/shorten", response_model=schemas.URLResponse)
-def shorten_url(url_data: schemas.URLCreate, request: Request, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_optional_user)):
+def shorten_url(url_data: schemas.URLCreate, request: Request, db: Session = Depends(database.get_db), current_user: models.User = Depends(auth.get_current_user)):
     user_id = current_user.id if current_user else None
     
     # Generate a simple 6 char code
@@ -34,13 +34,15 @@ def shorten_url(url_data: schemas.URLCreate, request: Request, db: Session = Dep
         db.rollback()
         raise HTTPException(status_code=500, detail="Database error")
         
+    domain = os.getenv("DOMAIN", str(request.base_url).rstrip('/'))
+        
     return {
         "original_url": new_url.original_url,
         "short_code": short_code,
-        "short_url": f"http://localhost:{PORT}/{short_code}"
+        "short_url": f"{domain}/{short_code}"
     }
 
-@router.get("/{short_code}")
+@router.get("/{short_code:[a-zA-Z0-9_-]+}")
 def redirect_to_url(short_code: str, request: Request, db: Session = Depends(database.get_db)):
     # Analytics Parsing
     user_agent = request.headers.get("user-agent", "")
@@ -53,7 +55,10 @@ def redirect_to_url(short_code: str, request: Request, db: Session = Depends(dat
         device = "Desktop"
 
     # Log detailed click asynchronously via Celery
-    log_click_detailed.delay(short_code, browser, os_name, device)
+    try:
+        log_click_detailed.delay(short_code, browser, os_name, device)
+    except Exception as e:
+        print(f"Celery enqueue failed (Likely Redis is offline): {e}")
 
     # 1. Check Redis Cache
     redis_client = get_redis()
