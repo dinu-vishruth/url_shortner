@@ -30,6 +30,8 @@ app.include_router(stats.router)
 app.include_router(urls.router)
 
 # Mount frontend public static directory if it exists
-public_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "public")
+# Use abspath to resolve correctly in both local and Vercel environments
+_project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+public_dir = os.path.join(_project_root, "public")
 if os.path.exists(public_dir):
     app.mount("/", StaticFiles(directory=public_dir, html=True), name="public")
