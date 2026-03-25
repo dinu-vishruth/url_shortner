@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -7,15 +8,22 @@ from . import models
 from .database import engine
 from .routers import auth, urls, stats
 
-# Create all tables in DB (for simple dev flow, matching previous behavior).
-# In production, use Alembic for migrations.
-# We skip this on Vercel because synchronous DB connections on boot can exceed the 10s timeout.
-if os.getenv("VERCEL") != "1":
-    try:
-        models.Base.metadata.create_all(bind=engine)
-    except Exception as e:
-        print(f"Warning: Database connection failed on startup: {e}")
-app = FastAPI(title="URL Shortener API")
+_tables_created = False
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Create tables on startup (works for both local and Vercel)
+    global _tables_created
+    if not _tables_created:
+        try:
+            models.Base.metadata.create_all(bind=engine)
+            _tables_created = True
+            print("Database tables ensured.")
+        except Exception as e:
+            print(f"Warning: Database table creation failed: {e}")
+    yield
+
+app = FastAPI(title="URL Shortener API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
