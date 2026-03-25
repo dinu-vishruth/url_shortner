@@ -18,21 +18,24 @@
 
         <main>
             <div class="card">
-                <div class="tabs">
-                    <button id="showLogin" class="tab active">Login</button>
-                    <button id="showRegister" class="tab">Register</button>
-                </div>
+                <!-- Tabs removed, Login is the primary view -->
 
                 <div id="loginForm">
                     <input type="text" id="loginUser" placeholder="Username" />
                     <input type="password" id="loginPass" placeholder="Password" />
                     <button id="loginBtn">Login</button>
+                    <p style="text-align: center; margin-top: 15px; font-size: 0.9rem;">
+                        Don't have an account? <a href="#" id="showRegisterLink" style="color: var(--primary);">Register here</a>
+                    </p>
                 </div>
 
                 <div id="registerForm" class="hidden">
                     <input type="text" id="regUser" placeholder="Choose Username" />
                     <input type="password" id="regPass" placeholder="Choose Password" />
                     <button id="registerBtn" class="secondary">Register</button>
+                    <p style="text-align: center; margin-top: 15px; font-size: 0.9rem;">
+                        Already have an account? <a href="#" id="showLoginLink" style="color: var(--primary);">Login here</a>
+                    </p>
                 </div>
             </div>
 
@@ -43,70 +46,66 @@
     <script>
         const loginForm = document.getElementById('loginForm');
         const registerForm = document.getElementById('registerForm');
-        const showLogin = document.getElementById('showLogin');
-        const showRegister = document.getElementById('showRegister');
+        const showLoginLink = document.getElementById('showLoginLink');
+        const showRegisterLink = document.getElementById('showRegisterLink');
         const msg = document.getElementById('authMessage');
 
-        showLogin.addEventListener('click', () => {
+        showLoginLink.addEventListener('click', (e) => {
+            e.preventDefault();
             loginForm.classList.remove('hidden');
             registerForm.classList.add('hidden');
-            showLogin.classList.add('active');
-            showRegister.classList.remove('active');
+            msg.textContent = '';
         });
 
-        showRegister.addEventListener('click', () => {
+        showRegisterLink.addEventListener('click', (e) => {
+            e.preventDefault();
             registerForm.classList.remove('hidden');
             loginForm.classList.add('hidden');
-            showRegister.classList.add('active');
-            showLogin.classList.remove('active');
+            msg.textContent = '';
         });
 
         document.getElementById('registerBtn').addEventListener('click', async () => {
             const username = document.getElementById('regUser').value;
             const password = document.getElementById('regPass').value;
-            const res = await fetch('/register', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password })
-            });
-            const data = await res.json();
-            msg.textContent = data.message || data.error;
-        });
-
-        document.getElementById('loginBtn').addEventListener('click', async () => {
-            const username = document.getElementById('loginUser').value;
-            const password = document.getElementById('loginPass').value;
-            const res = await fetch('/login', {
+            const res = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, password })
             });
             const data = await res.json();
             if (res.ok) {
+                // Return to login form
+                registerForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                msg.textContent = data.message + " You can now login.";
+                msg.style.color = "green";
+                document.getElementById('regUser').value = '';
+                document.getElementById('regPass').value = '';
+            } else {
+                msg.textContent = data.detail || 'Registration failed';
+                msg.style.color = "red";
+            }
+        });
+
+        document.getElementById('loginBtn').addEventListener('click', async () => {
+            const username = document.getElementById('loginUser').value;
+            const password = document.getElementById('loginPass').value;
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                localStorage.setItem('token', data.token); // Save auth token
                 window.location.href = '/';
             } else {
-                msg.textContent = data.error;
+                msg.textContent = data.detail || 'Login failed';
             }
         });
     </script>
     <style>
-        .tabs {
-            display: flex;
-            margin-bottom: 20px;
-            gap: 10px;
-        }
-
-        .tab {
-            background: transparent;
-            border: 1px solid #334155;
-            opacity: 0.6;
-        }
-
-        .tab.active {
-            background: var(--primary);
-            opacity: 1;
-            border-color: var(--primary);
-        }
+        /* Tabs functionality removed */
     </style>
 </body>
 

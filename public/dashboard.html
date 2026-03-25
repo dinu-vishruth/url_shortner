@@ -55,10 +55,16 @@
 
     <script>
         // Check auth
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/auth.html';
+        }
         async function checkAuth() {
-            // We can't easily check cookie existence in JS if httpOnly, so we try a request
-            const res = await fetch('/api/user/links');
+            const res = await fetch('/api/user/links', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
             if (res.status === 401 || res.status === 403) {
+                localStorage.removeItem('token');
                 window.location.href = '/auth.html';
             } else {
                 const links = await res.json();
@@ -90,7 +96,10 @@
                 btn.addEventListener('click', async (e) => {
                     if (!confirm('Delete this link?')) return;
                     const id = e.target.dataset.id;
-                    const res = await fetch(`/api/links/${id}`, { method: 'DELETE' });
+                    const res = await fetch(`/api/links/${id}`, {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
                     if (res.ok) checkAuth(); // Reload
                 });
             });
@@ -111,7 +120,9 @@
             document.getElementById('analyticsModal').classList.remove('hidden');
             document.getElementById('analyticsTitle').textContent = `Analytics for ${code}`;
 
-            const res = await fetch(`/api/links/${code}/analytics`);
+            const res = await fetch(`/api/links/${code}/analytics`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
             const data = await res.json();
 
             // Aggregation
@@ -152,7 +163,8 @@
         });
 
         document.getElementById('logoutBtn').addEventListener('click', async () => {
-            await fetch('/logout', { method: 'POST' });
+            localStorage.removeItem('token');
+            await fetch('/api/auth/logout', { method: 'POST' });
             window.location.href = '/auth.html';
         });
     </script>
